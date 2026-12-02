@@ -1,17 +1,30 @@
 import socket
+DEFAULT_TIMEOUT = 1.0
 
-HOST = "127.0.0.1"
-PORT = 8000
+def check_port(host,port,timeout=DEFAULT_TIMEOUT):
+    client = socket.socket(socket.AF_INET,socket.SOCK_STREAM)
+    client.settimeout(timeout)
+    try:
+        result = client.connect_ex((host,port))
+        if result == 0:
+            return "OPEN"
+        return "CLOSED"
+    except socket.timeout:
+        return "no-response"
+    finally:
+        client.close()
 
-client = socket.socket(socket.AF_INET,socket.SOCK_STREAM) #created a TCP socket object using IPV4 address
-client.settimeout(2.0) #waits for 2 sec before timing out the conection attempt
-result = client.connect_ex((HOST,PORT)) #Give result code acc connection attempt
-client.close()
+def scan_ports(host,ports,timeout=DEFAULT_TIMEOUT):
+    results = []
+    for port in ports:
+        status = check_port(host,port,timeout)
+        results.append((port,status))
 
-if result == 0:
-    print(f"Port {PORT} is open on {HOST}")
-else:
-    print(f"Port {PORT} is closed on {HOST},result code: {result}")    
+    return results    
 
-
-
+if __name__ == "__main__":
+       demo_ports = [21, 22, 80, 443, 8000]
+       #scan_ipaddr = []
+       for port, status in scan_ports("127.0.0.1", demo_ports):
+           print(f"Port {port}: {status}")
+   
