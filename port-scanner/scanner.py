@@ -7,8 +7,8 @@ def check_port(host,port,timeout=DEFAULT_TIMEOUT):
     try:
         result = client.connect_ex((host,port))
         if result == 0:
-            return "OPEN"
-        return "CLOSED"
+            return "open"
+        return "closed"
     except socket.timeout:
         return "no-response"
     finally:
