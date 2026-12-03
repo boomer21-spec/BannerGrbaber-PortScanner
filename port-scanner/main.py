@@ -1,11 +1,12 @@
 import argparse
 import sys
 import scanner
+import utils
+   
 
 def parse_ports(text):
     #Turn strings of port into sorted list of port numbers
     ports = []
-    print(f"Parsing ports: {text}")
     for chunk in text.split(","):
         chunk = chunk.strip()
         if not chunk:
@@ -23,7 +24,7 @@ def parse_ports(text):
 def main():
     parser = argparse.ArgumentParser(description = "scan TCP ports on host")  
     parser.add_argument("--host",required = True,help = "host to scan,for example 127.0.0.1")  
-    parser.add_argument("--ports",default = "21,22,25,80,443",help = "Comma separated port list")
+    parser.add_argument("--ports",default = "21,22,25,53,80,110,143,443,445,3306,3389",help = "Comma separated port list")
     parser.add_argument("--timeout",type = float, default = 1.0,help = "seconds to wait per port")
     args = parser.parse_args()
 
@@ -33,6 +34,17 @@ def main():
         print(f"Bad --ports value: {exc}")  
         sys.exit(2)
 
+    watch = utils.Stopwatch()
+    watch.begin()
+    results = scanner.scan_ports(args.host, ports, args.timeout)
+    watch.stop()
+
+    open_count = sum(1 for _, status in results if status == "open")
+    print("   Port  Status        Service")
+    for port, status in results:
+       print(f"{port:>6}  {status:<12}  {utils.service_name(port)}")
+    print(f"{open_count} of {len(results)} ports are open "f"(scan took {watch.elapsed:.1f} seconds)")
+    
     print(f"Scanning {args.host} on {len(ports)} ports...")    
     results = scanner.scan_ports(args.host,ports,args.timeout)
     for port,status in results:
@@ -40,6 +52,8 @@ def main():
 
     open_count = sum(1 for _ , status in results if status == "open")  
     sys.exit(0 if open_count > 0 else 1)  
+
+ 
 
 if __name__ == "__main__":
     main()    
