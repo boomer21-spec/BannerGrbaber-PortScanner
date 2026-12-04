@@ -34,6 +34,7 @@ def main():
         print(f"Bad --ports value: {exc}")  
         sys.exit(2)
 
+    print(f"Scanning {args.host} on {len(ports)} ports...")    
     watch = utils.Stopwatch()
     watch.begin()
     results = scanner.scan_ports(args.host, ports, args.timeout)
@@ -44,11 +45,6 @@ def main():
     for port, status in results:
        print(f"{port:>6}  {status:<12}  {utils.service_name(port)}")
     print(f"{open_count} of {len(results)} ports are open "f"(scan took {watch.elapsed:.1f} seconds)")
-    
-    print(f"Scanning {args.host} on {len(ports)} ports...")    
-    results = scanner.scan_ports(args.host,ports,args.timeout)
-    for port,status in results:
-        print(f"Port {port}: {status}")  
 
     open_count = sum(1 for _ , status in results if status == "open")  
     sys.exit(0 if open_count > 0 else 1)  
