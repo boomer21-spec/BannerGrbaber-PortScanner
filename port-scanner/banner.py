@@ -3,15 +3,18 @@ DEFAULT_TIMEOUT = 3.0
 
 def grab_banner(host,port,timeout = DEFAULT_TIMEOUT):
     """connect and read the greeting a service volunteers.None if silent."""
-    client = socket.socket(socket.AF_INET,socket.SOCK_STREAM)
-    client.settimeout(timeout)
+    
     try:
-        client.connect((host,port))
-        data = client.recv(1024)
-    except (socket.timeout,OSError):
+        with socket.socket(socket.AF_INET,socket.SOCK_STREAM) as client:
+            client.settimeout(timeout)
+            client.connect((host,port))
+            data = client.recv(1024)
+    except socket.timeout:
         return None
-    finally:
-        client.close()
+    except ConnectionRefusedError:
+        return None
+    except OSError:
+        return None
     if not data:
         return None
     return data.decode(errors = "replace").strip()
@@ -27,6 +30,7 @@ if __name__ == "__main__":
     banner = grab_banner(args.host,args.port)
     if banner:
         print(f"Banner from {args.host}:{args.port}:")
-        print(" " + banner)
+        print("  " + banner)
     else:
-        print(f"No banner from {args.host}:{args.port}" "(silent,closed or a protocol that waits for you)")
+        print(f"No banner from {args.host}:{args.port}" 
+               "(silent,closed or a protocol that waits for you)")
