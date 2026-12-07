@@ -9,7 +9,6 @@ def check_port(host,port,timeout=DEFAULT_TIMEOUT):
             result = client.connect_ex((host,port))
         if result == 0:
             return "open"
-        return "closed"
         if result in (10013,13,1):
             return "blocked"
         return "closed"
