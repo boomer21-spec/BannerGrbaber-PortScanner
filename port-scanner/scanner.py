@@ -1,8 +1,10 @@
+"""TCP port checking: the engine of the scanner."""
+
 import socket
 DEFAULT_TIMEOUT = 1.0
 
 def check_port(host,port,timeout=DEFAULT_TIMEOUT):
-    
+    """Return the status of a TCP port on a host."""
     try:
         with socket.socket(socket.AF_INET,socket.SOCK_STREAM) as client:
             client.settimeout(timeout)
@@ -21,6 +23,7 @@ def check_port(host,port,timeout=DEFAULT_TIMEOUT):
     
 
 def scan_ports(host,ports,timeout=DEFAULT_TIMEOUT):
+    """Return a list of (port,status) for each port on the host."""
     results = []
     for port in ports:
         status = check_port(host,port,timeout)
