@@ -1,15 +1,18 @@
 """Banner grabbing: read the greetings services volunteer."""
 
-import  socket
-DEFAULT_TIMEOUT = 3.0
+import argparse
+import socket
 
-def grab_banner(host,port,timeout = DEFAULT_TIMEOUT):
-    """connect and read the greeting a service volunteers.None if silent."""
-    
+import utils
+
+
+def grab_banner(host, port, timeout=utils.DEFAULT_TIMEOUT):
+    """Connect and read a greeting a service volunteers. Return None if silent."""
+
     try:
-        with socket.socket(socket.AF_INET,socket.SOCK_STREAM) as client:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as client:
             client.settimeout(timeout)
-            client.connect((host,port))
+            client.connect((host, port))
             data = client.recv(1024)
     except socket.timeout:
         return None
@@ -19,10 +22,11 @@ def grab_banner(host,port,timeout = DEFAULT_TIMEOUT):
         return None
     if not data:
         return None
-    return data.decode(errors = "replace").strip()
+    return data.decode(errors="replace").strip()
 
-def http_banner(host,port=80,timeout=DEFAULT_TIMEOUT):
-    """Send a HTTP request and return the response headers."""
+
+def http_banner(host, port=80, timeout=utils.DEFAULT_TIMEOUT):
+    """Send an HTTP request and return the response headers."""
     request = (
         f"GET / HTTP/1.1\r\n"
         f"Host: {host}\r\n"
@@ -30,9 +34,9 @@ def http_banner(host,port=80,timeout=DEFAULT_TIMEOUT):
         f"\r\n"
     )
     try:
-        with socket.socket(socket.AF_INET,socket.SOCK_STREAM) as client:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as client:
             client.settimeout(timeout)
-            client.connect((host,port))
+            client.connect((host, port))
             client.sendall(request.encode())
             chunks = []
             while True:
@@ -40,31 +44,34 @@ def http_banner(host,port=80,timeout=DEFAULT_TIMEOUT):
                 if not data:
                     break
                 chunks.append(data)
-    except (socket.timeout,OSError):
+    except (socket.timeout, OSError):
         return None
     text = b"".join(chunks).decode(errors="replace")
-    return text.split("\r\n\r\n")[0]
+    return text.split("\r\n\r\n", 1)[0]
 
 
 if __name__ == "__main__":
-    import argparse
-
-    parser = argparse.ArgumentParser(description = "Grab service banner")
-    parser.add_argument("--host",required = True)
-    parser.add_argument("--port",type = int, default = 22) 
-    parser.add_argument("--http", action="store_true",
-                               help="send a GET request instead of waiting for a banner")
+    parser = argparse.ArgumentParser(description="Grab service banner")
+    parser.add_argument("--host", required=True)
+    parser.add_argument("--port", type=int, default=22)
+    parser.add_argument(
+        "--http",
+        action="store_true",
+        help="send a GET request instead of waiting for a banner",
+    )
     args = parser.parse_args()
-    
+
     if args.http:
-           head = http_banner(args.host, args.port)
+        head = http_banner(args.host, args.port)
     else:
-           head = grab_banner(args.host, args.port)
+        head = grab_banner(args.host, args.port)
     if head:
-        print(f"HTTP head from {args.host}:{args.port}:" if args.http
-              else f"Banner from {args.host}:{args.port}:")
+        print(
+            f"HTTP head from {args.host}:{args.port}:"
+            if args.http
+            else f"Banner from {args.host}:{args.port}:"
+        )
         for line in head.splitlines():
-               print("  " + line)
+            print("  " + line)
     else:
-           print(f"No answer from {args.host}:{args.port}.")
-       
+        print(f"No answer from {args.host}:{args.port}.")
