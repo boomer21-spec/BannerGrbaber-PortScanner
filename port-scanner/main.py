@@ -5,6 +5,7 @@ import sys
 
 import scanner
 import utils
+import logger as logger_setup
 
 def main():
     """Parse command line arguments and run the scan."""
@@ -12,7 +13,10 @@ def main():
     parser.add_argument("--host",required = True,help = "host to scan,for example 127.0.0.1")  
     parser.add_argument("--ports",default = "21,22,25,53,80,110,143,443,445,3306,3389",help = "Comma separated port list")
     parser.add_argument("--timeout",type = float, default = utils.DEFAULT_TIMEOUT,help = "seconds to wait per port")
+    parser.add_argument("--verbose", action="store_true", help="show every check on the console")
+    
     args = parser.parse_args()
+    logger_setup.shared_setup_logging(verbose=args.verbose)
 
     try:
         ports = utils.parse_ports(args.ports)

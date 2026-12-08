@@ -2,9 +2,10 @@
 
 import argparse
 import socket
-
+import logging
 import utils
 
+log = logging.getLogger("portscanner")
 
 def grab_banner(host, port, timeout=utils.DEFAULT_TIMEOUT):
     """Connect and read a greeting a service volunteers. Return None if silent."""
@@ -14,16 +15,33 @@ def grab_banner(host, port, timeout=utils.DEFAULT_TIMEOUT):
             client.settimeout(timeout)
             client.connect((host, port))
             data = client.recv(1024)
-    except socket.timeout:
-        return None
-    except ConnectionRefusedError:
-        return None
-    except OSError:
-        return None
-    if not data:
-        return None
-    return data.decode(errors="replace").strip()
 
+    except TimeoutError as exc:
+        log.debug("no banner from %s:%s (%s)", host, port, type(exc).__name__)
+        return None
+
+    except ConnectionRefusedError as exc:
+        log.debug("no banner from %s:%s (%s)", host, port, type(exc).__name__)
+        return None
+
+    except OSError as exc:
+        log.debug("no banner from %s:%s (%s)", host, port, type(exc).__name__)
+        return None
+
+    if not data:
+        log.debug("no banner from %s:%s (empty response)", host, port)
+        return None
+
+    banner = data.decode(errors="replace").strip()
+
+    log.debug(
+        "grab_banner %s:%s -> %s chars",
+        host,
+        port,
+        len(banner or "")
+    )
+
+    return banner
 
 def http_banner(host, port=80, timeout=utils.DEFAULT_TIMEOUT):
     """Send an HTTP request and return the response headers."""
@@ -44,8 +62,9 @@ def http_banner(host, port=80, timeout=utils.DEFAULT_TIMEOUT):
                 if not data:
                     break
                 chunks.append(data)
-    except (socket.timeout, OSError):
+    except (TimeoutError, OSError):
         return None
+
     text = b"".join(chunks).decode(errors="replace")
     return text.split("\r\n\r\n", 1)[0]
 
@@ -59,6 +78,7 @@ if __name__ == "__main__":
         action="store_true",
         help="send a GET request instead of waiting for a banner",
     )
+
     args = parser.parse_args()
 
     if args.http:
