@@ -1,5 +1,6 @@
 """TCP port checking: the engine of the scanner."""
 
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import socket
 import logging
 import utils
@@ -31,13 +32,23 @@ def check_port(host, port, timeout=utils.DEFAULT_TIMEOUT):
        
 
 
-def scan_ports(host, ports, timeout=utils.DEFAULT_TIMEOUT):
-    """Return a list of (port, status) for each port on the host."""
+def scan_ports(host, ports, timeout=utils.DEFAULT_TIMEOUT,max_workers=50,progress=None):
+    """Scan ports with a bounded thread pool.Sorted (port,status) tuples."""
     results = []
-    for port in ports:
-        status = check_port(host, port, timeout)
-        results.append((port, status))
-
+    with ThreadPoolExecutor(max_workers=max_workers) as pool:
+        futures = {}
+        for port in ports:
+            futures[pool.submit(check_port,host,port,timeout)] = port
+            
+        total = len(futures)
+        done = 0    
+        for future in as_completed(futures):
+            results.append((futures[future], future.result()))
+            done += 1
+            if progress is not None:
+                progress(done,total)
+                
+    results.sort()
     return results
 
 def scan_ports_threads(host, ports, timeout=utils.DEFAULT_TIMEOUT):
@@ -66,17 +77,10 @@ if __name__ == "__main__":
     import time
 
     quiet_host = "10.255.255.1"   # inside your own lab range - drops packets, perfect for measuring timeouts
-    quiet_ports = list(range(21, 81))   # 60 doors, all silent
+    quiet_ports = list(range(21, 121))   # 100 doors, all silent
 
-    start = time.perf_counter()
-    scan_ports(quiet_host, quiet_ports, timeout=0.5)
-    serial_seconds = time.perf_counter() - start
-
-    start = time.perf_counter()
-    scan_ports_threads(quiet_host, quiet_ports, timeout=0.5)
-    threaded_seconds = time.perf_counter() - start
-
-    print(f"serial:  {serial_seconds:6.2f}s")
-    print(f"threads: {threaded_seconds:6.2f}s")
-           
-
+    for crew in (5,50,200):
+        start = time.perf_counter()
+        scan_ports(quiet_host,quiet_ports,timeout=0.5,max_workers=crew)
+        seconds = time.perf_counter() - start
+        print(f"max_workers={crew:>3}: {seconds:5.2f}s")
