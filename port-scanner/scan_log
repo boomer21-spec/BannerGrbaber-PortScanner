@@ -20,3 +20,6 @@
 2026-12-08 13:31:14,030 DEBUG check_port 127.0.0.1:445 -> open
 2026-12-08 13:31:15,043 DEBUG check_port 127.0.0.1:3306 -> closed
 2026-12-08 13:31:16,047 DEBUG check_port 127.0.0.1:3389 -> closed
+2026-12-09 12:55:42,822 DEBUG check_port scanme.nmap.org:22 -> closed
+2026-12-09 12:55:43,827 DEBUG check_port scanme.nmap.org:80 -> closed
+2026-12-09 12:55:44,828 DEBUG check_port scanme.nmap.org:443 -> closed

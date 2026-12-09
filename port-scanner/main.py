@@ -16,7 +16,7 @@ def main():
     parser.add_argument("--verbose", action="store_true", help="show every check on the console")
     
     args = parser.parse_args()
-    logger_setup.shared_setup_logging(verbose=args.verbose)
+    logger_setup.setup_logging(verbose=args.verbose)
 
     try:
         ports = utils.parse_ports(args.ports)
