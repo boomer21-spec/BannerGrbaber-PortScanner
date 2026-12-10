@@ -1,221 +1,228 @@
-# Python Banner Grabber
+# TCP Port Scanner
 
-## About the Project
-
-This project is part of my cybersecurity and networking learning journey. I built a simple Python-based Banner Grabber to understand how network services communicate and how to collect service banners using TCP sockets.
-
-Banner grabbing is a technique used to identify services running on open network ports by reading information returned by the server.
+A Python-based TCP Port Scanner that checks whether ports on a target host are open, closed, blocked, or unresponsive. It also supports service banner grabbing, HTTP response headers, debug logging, and concurrent scanning using Python's `ThreadPoolExecutor`.
 
 ## Features
 
-- Connects to a target host using TCP sockets.
-- Accepts a hostname and port number.
-- Receives server banner information.
-- Handles socket timeouts and connection errors.
-- Converts received bytes into readable text.
-- Uses `errors="replace"` to handle invalid characters safely.
-- Closes socket connections using `finally`.
+- **TCP Port Scanning:** Checks TCP ports using Python's socket library.
+- **Port Classification:** Identifies ports as OPEN, CLOSED, BLOCKED, NO_RESPONSE, or ERROR.
+- **Banner Grabbing:** Attempts to retrieve service greetings from open ports.
+- **HTTP Banner Detection:** Sends an HTTP GET request and retrieves response headers.
+- **Multithreading:** Scans multiple ports concurrently.
+- **Thread Pool Management:** Uses `ThreadPoolExecutor` to reuse a fixed number of worker threads.
+- **Configurable Workers:** Allows users to control concurrency using `--max-workers`.
+- **Progress Tracking:** Supports progress callbacks to report completed scanning tasks.
+- **Logging:** Uses Python's logging module with a shared `portscanner` logger.
+- **Debug Mode:** Provides detailed information about port checks and banner-grabbing failures.
+- **Sorted Results:** Returns scan results sorted by port number.
+
+## Project Structure
+
+```text
+TCP-Port-Scanner/
+│
+├── main.py          # Main scanner application and CLI
+├── scanner.py       # TCP port scanning engine
+├── banner.py        # Service banner grabbing and HTTP headers
+├── utils.py         # Shared constants and utilities
+├── README.md        # Project documentation
+└── requirements.txt # Project dependencies (if applicable)
+```
 
 ## Technologies Used
 
 - Python 3
 - Socket Programming
-- TCP/IP Networking
-- Command Line Interface (CLI)
+- Threading
+- Concurrent Futures
+- Argparse
+- Python Logging
 
-## Project Structure
+## Installation
 
-```text
-banner-grabber/
-│
-├── banner.py
-└── README.md
-```
-
-## How to Run
-
-### 1. Clone the repository
+**1. Clone the repository**
 
 ```bash
-git clone YOUR_REPOSITORY_URL
+git clone <your-repository-url>
 ```
 
-### 2. Navigate into the project
+**2. Navigate to the project directory**
 
 ```bash
-cd banner-grabber
+cd TCP-Port-Scanner
 ```
 
-### 3. Run the script
+**3. Run the scanner**
+
+No third-party packages are required for the core functionality because it uses Python's standard library.
+
+## Usage
+
+### 1. Basic Port Scanning
+
+Scan a target host:
 
 ```bash
-python banner.py --host scanme.nmap.org --port 80
+python main.py --host 127.0.0.1
 ```
 
-You can also test an FTP service:
+### 2. Configure Maximum Workers
+
+Control the number of concurrent worker threads using `--max-workers`.
 
 ```bash
-python banner.py --host ftp.gnu.org --port 21
+python main.py --host 127.0.0.1 --max-workers 20
 ```
 
-For an SSH-enabled machine that you own:
+For example:
 
 ```bash
-python banner.py --host YOUR_SERVER_IP --port 22
+python main.py --host 127.0.0.1 --max-workers 50
 ```
 
-Note: These commands are examples. The target service must be reachable and accepting connections.
+The default worker count is 50.
 
-## Concepts Learned
+### 3. Banner Grabbing
 
-### 1. TCP Socket Programming
+Retrieve a service banner from a target port:
 
-Used Python's `socket` module to establish TCP connections with remote hosts.
+```bash
+python banner.py --host 127.0.0.1 --port 22
+```
+
+### 4. HTTP Banner Grabbing
+
+Send an HTTP GET request and retrieve response headers:
+
+```bash
+python banner.py --host example.com --port 80 --http
+```
+
+### 5. Enable Debug Logging
+
+Use `--verbose` to display detailed debug messages:
+
+```bash
+python banner.py --host example.com --port 22 --verbose
+```
+
+Debug logging provides information about:
+- Port-checking results.
+- Successfully retrieved banners.
+- Connection timeouts.
+- Connection refusals.
+- Socket errors.
+- Empty banner responses.
+
+## Port Status Classification
+
+The scanner identifies TCP port states using the following classifications:
+
+| Status | Description |
+|---|---|
+| OPEN | Connection successfully established. |
+| CLOSED | Connection was refused or unsuccessful. |
+| BLOCKED | Connection blocked due to permission restrictions. |
+| NO_RESPONSE | Connection timed out. |
+| ERROR | An operating-system socket error occurred. |
+
+## Concurrent Scanning
+
+The scanner uses Python's `ThreadPoolExecutor` to execute multiple port-checking tasks concurrently.
+
+Instead of creating one thread for every port, a fixed number of worker threads are created and reused.
+
+### Important Components
+
+**ThreadPoolExecutor**
+
+Manages a pool of worker threads.
 
 ```python
-client.connect((host, port))
+with ThreadPoolExecutor(max_workers=max_workers) as pool:
 ```
 
-### 2. Receiving Data
+**submit()**
 
-Used `recv(1024)` to receive up to 1024 bytes from the connected server.
+Submits port-checking tasks to the executor.
 
 ```python
-data = client.recv(1024)
+pool.submit(check_port, host, port, timeout)
 ```
 
-### 3. Exception Handling
+**Future**
 
-Used `try` and `except` to handle:
-
-- `socket.timeout`
-- `OSError`
-
-This prevents common connection failures from crashing the program.
-
-### 4. Resource Management
-
-Used `finally` to ensure that the socket connection is closed.
+Represents the result of an asynchronous task.
 
 ```python
-finally:
-    client.close()
+future.result()
 ```
 
-### 5. Byte Decoding
+**as_completed()**
 
-Converted received network bytes into readable text.
+Retrieves tasks in the order they finish.
 
 ```python
-data.decode(errors="replace").strip()
+for future in as_completed(futures):
+    status = future.result()
 ```
 
-The `errors="replace"` option replaces invalid characters instead of raising a decoding error.
+**Progress Callback**
 
-## Protocol Experiments
+Reports completed tasks and total tasks:
 
-### HTTP – Port 80
-
-Tested:
-
-```bash
-python banner.py --host scanme.nmap.org --port 80
+```python
+progress(done, total)
 ```
 
-**Observation:**
+### Benefits of Thread Pooling
 
-HTTP servers generally wait for the client to send an HTTP request before returning a response.
+- Reduces unnecessary thread creation.
+- Improves performance for I/O-bound network scanning.
+- Controls the number of concurrent workers.
+- Automatically manages worker cleanup.
+- Supports progress reporting.
 
-Therefore, simply connecting and waiting for a banner may result in a timeout.
+## Logging
 
-### FTP – Port 21
+The project uses a shared logger:
 
-Tested:
-
-```bash
-python banner.py --host ftp.gnu.org --port 21
+```python
+log = logging.getLogger("portscanner")
 ```
 
-**Observation:**
+Debug messages are generated using:
 
-FTP servers generally send a greeting when a client connects.
-
-A typical FTP greeting looks like:
-
-```text
-220 FTP Server Ready
+```python
+log.debug()
 ```
 
-However, the connection depends on the server being available and allowing FTP traffic.
+Logging helps identify what happens during port scanning and banner grabbing, making debugging easier.
 
-### SSH – Port 22
+## Safety and Responsible Use
 
-Planned experiment:
+This tool is intended for educational purposes and authorized network testing.
 
-```bash
-python banner.py --host YOUR_SERVER_IP --port 22
-```
-
-**Observation:**
-
-SSH servers generally send an identification banner immediately after a TCP connection is established.
-
-Example:
-
-```text
-SSH-2.0-OpenSSH_9.6
-```
-
-SSH testing should be performed against a machine I own or have permission to test.
-
-## Important Learning
-
-An open port does not always mean that a banner will be received immediately.
-
-Different protocols behave differently:
-
-| Protocol | Port | Server behaviour |
-|---|---:|---|
-| HTTP | 80 | Usually waits for an HTTP request |
-| FTP | 21 | Usually sends a greeting |
-| SSH | 22 | Usually sends an identification banner |
-| HTTPS | 443 | Requires a TLS handshake |
-
-## Challenges Faced
-
-- Connected to an open HTTP port but did not receive a banner.
-- Learned that HTTP waits for a client request.
-- Experienced difficulties connecting to FTP.
-- Learned that server availability and network restrictions can affect banner grabbing.
-- Understood why byte decoding and exception handling are important.
-
-## What I Learned
-
-Through this project, I learned:
-
-- Basic TCP socket programming in Python.
-- How client-server communication works.
-- The purpose of IP addresses and port numbers.
-- How banner grabbing helps identify network services.
-- Differences between HTTP, FTP, and SSH communication.
-- How to handle network errors and timeouts.
-- Why received network data must be decoded.
+- Only scan systems you own or have permission to test.
+- Respect network policies and access restrictions.
+- Avoid excessive scanning of external systems.
+- Use reasonable worker limits to reduce unnecessary network traffic.
 
 ## Future Improvements
 
-- Add HTTP request support.
-- Add HTTPS support using TLS.
-- Improve timeout and connection error reporting.
-- Display cleaner service information.
-- Support multiple ports.
-- Improve command-line output.
+Potential enhancements include:
 
-## Disclaimer
+- Improved scan progress display.
+- Service and version detection.
+- Export scan results to CSV or JSON.
+- Additional scanning protocols.
+- Configurable connection timeouts.
+- More efficient task submission for very large port ranges.
 
-This project is created for educational purposes and authorized cybersecurity testing only.
+## Author
 
-Only scan systems and services that I own or have explicit permission to test.
+Developed as a Python networking and concurrent programming project.
 
----
+## License
 
-**Project Status:** Learning and Development in Progress 🚀
+For educational and authorized testing purposes.
