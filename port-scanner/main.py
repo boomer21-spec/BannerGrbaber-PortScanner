@@ -2,7 +2,7 @@
 
 import argparse
 import sys
-
+import threading
 import scanner
 import utils
 import logger as logger_setup
@@ -47,6 +47,27 @@ def main():
     print(f"Scanning {args.host} on {len(ports)} ports...")    
     watch = utils.Stopwatch()
     watch.begin()
+    #shared stop signal
+    stop_event = threading.Event()
+    
+    try:
+        results = scanner.scan_ports(
+        args.host,
+        ports,
+        args.timeout,
+        max_workers=args.max_workers,
+        progress=show_progress,
+        stop_event=stop_event,
+    )
+    except KeyboardInterrupt:
+        stop_event.set()
+        results = []
+
+    if stop_event.is_set():
+        print("\nScan interrupted by Ctrl+C.")
+        sys.exit(130)
+    
+
     results = scanner.scan_ports(args.host, ports, args.timeout,max_workers=args.max_workers,progress=show_progress)
     watch.stop()
 
@@ -57,7 +78,8 @@ def main():
     print(f"{open_count} of {len(results)} ports are open "f"(scan took {watch.elapsed:.1f} seconds)")
 
     sys.exit(0 if open_count > 0 else 1)  
-    
+
+       
     
 
 if __name__ == "__main__":

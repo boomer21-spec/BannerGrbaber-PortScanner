@@ -80,7 +80,7 @@ def parse_ports(text):
                 raise ValueError(
                     f"Port {port} is out of range. Range must be between 1 and 65535."
             )
-        ports.append(port)
+            ports.append(port)
     if not ports:
         raise ValueError("No ports given")
     return sorted(set(ports))
