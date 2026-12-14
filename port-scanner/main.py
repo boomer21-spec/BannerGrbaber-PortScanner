@@ -7,6 +7,13 @@ import scanner
 import utils
 import logger as logger_setup
 
+
+def show_progress(done, total):
+           if done % 25 == 0 or done == total:
+               print(f"  progress: {done}/{total} ports checked")
+
+       
+
 def main():
     """Parse command line arguments and run the scan."""
     parser = argparse.ArgumentParser(description = "scan TCP ports on host")  
@@ -28,11 +35,19 @@ def main():
     except ValueError as exc:
         print(f"Bad --ports value: {exc}")  
         sys.exit(2)
+        
+    total_checks = len(ports)
+    
+    if total_checks > 1000:
+        print(
+            f"WARNING: this scan will attempt {total_checks} connections."
+            "Large scan need authorization AND patience."
+        )    
 
     print(f"Scanning {args.host} on {len(ports)} ports...")    
     watch = utils.Stopwatch()
     watch.begin()
-    results = scanner.scan_ports(args.host, ports, args.timeout,max_workers=args.max_workers)
+    results = scanner.scan_ports(args.host, ports, args.timeout,max_workers=args.max_workers,progress=show_progress)
     watch.stop()
 
     open_count = sum(1 for _, status in results if status == utils.OPEN)
@@ -42,8 +57,8 @@ def main():
     print(f"{open_count} of {len(results)} ports are open "f"(scan took {watch.elapsed:.1f} seconds)")
 
     sys.exit(0 if open_count > 0 else 1)  
-
- 
+    
+    
 
 if __name__ == "__main__":
     main()

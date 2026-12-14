@@ -3,9 +3,17 @@
 import argparse
 import socket
 import logging
+import threading
 import utils
 
 log = logging.getLogger("portscanner")
+
+BANNER_SEMAPHORE = threading.Semaphore(20)
+
+def polite_grab_banner(host,port,timeout=utils.DEFAULT_TIMEOUT):
+    """Grab a banner with a gloabal cap on simultaneous grabs."""
+    with BANNER_SEMAPHORE:
+        return grab_banner(host,port,timeout)
 
 def grab_banner(host, port, timeout=utils.DEFAULT_TIMEOUT):
     """Connect and read a greeting a service volunteers. Return None if silent."""

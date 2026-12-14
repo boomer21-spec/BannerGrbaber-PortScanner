@@ -226,3 +226,35 @@ Developed as a Python networking and concurrent programming project.
 ## License
 
 For educational and authorized testing purposes.
+
+## Scanning policy and ethics
+
+This tool performs active network scanning. It is designed for educational purposes and authorized network testing.
+
+This tool may ONLY be used against:
+
+- Your own machine (`127.0.0.1`).
+- Systems in your own lab that you own or are explicitly authorized to test.
+- `scanme.nmap.org`, Nmap's public practice host, subject to its published usage rules.
+
+### Authorization requirements
+
+- Never scan systems without permission from their owner.
+- Obtain written authorization BEFORE starting a scan against another organization's systems.
+- Follow the scope and restrictions specified in the authorization.
+- An open port is not an invitation to access a system.
+
+### Responsible scanning practices
+
+- Keep worker counts low, especially when testing shared systems.
+- Avoid excessive connection attempts and unnecessarily large scans.
+- Use reasonable connection timeouts.
+- Respect network policies and service availability.
+- Stop scanning if the activity causes unexpected disruption.
+- Never use this tool to disrupt, damage, or gain unauthorized access to systems.
+
+### Our commitment
+
+This project prioritizes responsible security testing, transparency, and respect for network owners.
+
+**Authorization comes first. Performance comes second.**

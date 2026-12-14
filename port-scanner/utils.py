@@ -56,10 +56,29 @@ def parse_ports(text):
         chunk = chunk.strip()
         if not chunk:
             continue
-        port = int(chunk)
-        if not 1 <= port <= 65535:
-            raise ValueError(
-                f"Port {port} is out of range. Range must be between 1 and 65535."
+        if "-" in chunk:
+            parts = chunk.split("-")
+            
+            if len(parts) != 2:
+                raise ValueError(f"Invalid port range: {chunk}")
+            
+            start = int(parts[0].strip())
+            end = int(parts[1].strip())
+            
+            if start > end:
+                raise ValueError(
+                    f"Invalid port range: {chunk}.Start must be <= end."
+                )
+            if not (1<= start<=65535 and 1<= end <= 65535):
+                raise ValueError(
+                    "Ports msut be between 1 and 65535."
+                )
+            ports.extend(range(start,end+1))    
+        else:
+            port = int(chunk)
+            if not 1 <= port <= 65535:
+                raise ValueError(
+                    f"Port {port} is out of range. Range must be between 1 and 65535."
             )
         ports.append(port)
     if not ports:
