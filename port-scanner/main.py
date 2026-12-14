@@ -61,14 +61,12 @@ def main():
     )
     except KeyboardInterrupt:
         stop_event.set()
-        results = []
+        #results = []
 
     if stop_event.is_set():
         print("\nScan interrupted by Ctrl+C.")
         sys.exit(130)
-    
 
-    results = scanner.scan_ports(args.host, ports, args.timeout,max_workers=args.max_workers,progress=show_progress)
     watch.stop()
 
     open_count = sum(1 for _, status in results if status == utils.OPEN)
