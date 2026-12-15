@@ -1,260 +1,186 @@
-# TCP Port Scanner
+# Banner Grabber & Port Scanner
 
-A Python-based TCP Port Scanner that checks whether ports on a target host are open, closed, blocked, or unresponsive. It also supports service banner grabbing, HTTP response headers, debug logging, and concurrent scanning using Python's `ThreadPoolExecutor`.
+A Python-based network scanning tool that identifies open TCP ports, detects associated services, and retrieves service banners. It uses multithreading for efficient scanning while providing configurable worker limits, live progress updates, graceful interruption, and report generation.
 
 ## Features
 
-- **TCP Port Scanning:** Checks TCP ports using Python's socket library.
-- **Port Classification:** Identifies ports as OPEN, CLOSED, BLOCKED, NO_RESPONSE, or ERROR.
-- **Banner Grabbing:** Attempts to retrieve service greetings from open ports.
-- **HTTP Banner Detection:** Sends an HTTP GET request and retrieves response headers.
-- **Multithreading:** Scans multiple ports concurrently.
-- **Thread Pool Management:** Uses `ThreadPoolExecutor` to reuse a fixed number of worker threads.
-- **Configurable Workers:** Allows users to control concurrency using `--max-workers`.
-- **Progress Tracking:** Supports progress callbacks to report completed scanning tasks.
-- **Logging:** Uses Python's logging module with a shared `portscanner` logger.
-- **Debug Mode:** Provides detailed information about port checks and banner-grabbing failures.
-- **Sorted Results:** Returns scan results sorted by port number.
+- **TCP Port Scanning:** Scans specified TCP ports and identifies open and closed ports.
+- **Multithreading:** Uses `ThreadPoolExecutor` to scan multiple ports concurrently.
+- **Configurable Worker Limit:** Supports `--max-workers` to control the maximum number of concurrent scanning workers.
+- **Live Progress Reporting:** Displays scanning progress as ports are completed, keeping users informed during longer scans.
+- **Port Range Support:** Supports individual ports, comma-separated ports, and port ranges.
+- **Service Identification:** Identifies common services associated with port numbers.
+- **Banner Grabbing:** Retrieves service banners to gather information about running services.
+- **Semaphore-Based Concurrency Control:** Uses `threading.Semaphore` to limit simultaneous banner-grabbing operations.
+- **Graceful Interruption:** Handles Ctrl+C using `KeyboardInterrupt` and `threading.Event`, cancels pending tasks, and preserves completed scan results.
+- **Partial Results:** Displays completed results even when a scan is interrupted.
+- **JSON Reporting:** Exports scan results in structured JSON format.
+- **CSV Reporting:** Exports scan results in spreadsheet-friendly CSV format.
+- **Timestamped Reports:** Automatically generates timestamped report filenames inside the `reports/` directory.
+- **Logging:** Records relevant application events and errors.
+- **Input Validation:** Validates command-line arguments and port inputs.
 
-## Project Structure
+## Requirements
 
-```text
-TCP-Port-Scanner/
-│
-├── main.py          # Main scanner application and CLI
-├── scanner.py       # TCP port scanning engine
-├── banner.py        # Service banner grabbing and HTTP headers
-├── utils.py         # Shared constants and utilities
-├── README.md        # Project documentation
-└── requirements.txt # Project dependencies (if applicable)
-```
-
-## Technologies Used
-
-- Python 3
-- Socket Programming
-- Threading
-- Concurrent Futures
-- Argparse
-- Python Logging
+- Python 3.9 or later
+- No external Python packages required for the core functionality.
 
 ## Installation
 
-**1. Clone the repository**
+Clone the repository:
 
 ```bash
-git clone <your-repository-url>
+git clone https://github.com/boomer21-spec/BannerGrbaber-PortScanner.git
 ```
 
-**2. Navigate to the project directory**
+Navigate into the project directory:
 
 ```bash
-cd TCP-Port-Scanner
+cd BannerGrbaber-PortScanner
 ```
-
-**3. Run the scanner**
-
-No third-party packages are required for the core functionality because it uses Python's standard library.
 
 ## Usage
 
-### 1. Basic Port Scanning
-
-Scan a target host:
+### Basic Port Scanning
 
 ```bash
 python main.py --host 127.0.0.1
 ```
 
-### 2. Configure Maximum Workers
-
-Control the number of concurrent worker threads using `--max-workers`.
+### Scan Specific Ports
 
 ```bash
-python main.py --host 127.0.0.1 --max-workers 20
+python main.py --host 127.0.0.1 --ports 22,80,443,3306
 ```
 
-For example:
+### Scan a Port Range
 
 ```bash
-python main.py --host 127.0.0.1 --max-workers 50
+python main.py --host 127.0.0.1 --ports 1-100
 ```
 
-The default worker count is 50.
-
-### 3. Banner Grabbing
-
-Retrieve a service banner from a target port:
+### Configure Worker Count
 
 ```bash
-python banner.py --host 127.0.0.1 --port 22
+python main.py --host 127.0.0.1 --ports 1-100 --max-workers 20
 ```
 
-### 4. HTTP Banner Grabbing
+The `--max-workers` option controls how many scanning tasks can execute concurrently. Lower worker counts help reduce network load.
 
-Send an HTTP GET request and retrieve response headers:
+### Configure Connection Timeout
 
 ```bash
-python banner.py --host example.com --port 80 --http
+python main.py --host 127.0.0.1 --timeout 0.5
 ```
 
-### 5. Enable Debug Logging
-
-Use `--verbose` to display detailed debug messages:
+### Generate JSON Report
 
 ```bash
-python banner.py --host example.com --port 22 --verbose
+python main.py --host 127.0.0.1 --json
 ```
 
-Debug logging provides information about:
-- Port-checking results.
-- Successfully retrieved banners.
-- Connection timeouts.
-- Connection refusals.
-- Socket errors.
-- Empty banner responses.
+JSON reports contain the target host, scan timestamp, port numbers, statuses, and associated service names.
 
-## Port Status Classification
+### Generate CSV Report
 
-The scanner identifies TCP port states using the following classifications:
+```bash
+python main.py --host 127.0.0.1 --csv
+```
 
-| Status | Description |
+CSV reports contain host, port, status, and service information in tabular format.
+
+### Generate Both JSON and CSV Reports
+
+```bash
+python main.py --host 127.0.0.1 --ports 1-100 --json --csv
+```
+
+Reports are automatically saved in the `reports/` directory. Generated reports are excluded from Git tracking.
+
+## Live Progress Reporting
+
+The scanner provides progress updates while scanning multiple ports.
+
+Example:
+
+```text
+Scanning 127.0.0.1 on 100 ports...
+  progress: 25/100 ports checked
+  progress: 50/100 ports checked
+  progress: 75/100 ports checked
+  progress: 100/100 ports checked
+```
+
+Progress reporting uses a callback function passed from `main.py` to `scanner.py`. This keeps scanning logic separate from terminal output.
+
+## Graceful Shutdown
+
+Press `Ctrl+C` to interrupt an ongoing scan.
+
+The scanner uses:
+
+- `KeyboardInterrupt` to detect user interruption.
+- `threading.Event` to communicate the stop request.
+- `cancel_futures=True` to cancel pending tasks.
+- Partial result collection to preserve completed scan information.
+
+An interrupted scan prints the available results and exits with status code `130`.
+
+## Exit Codes
+
+| Exit Code | Meaning |
 |---|---|
-| OPEN | Connection successfully established. |
-| CLOSED | Connection was refused or unsuccessful. |
-| BLOCKED | Connection blocked due to permission restrictions. |
-| NO_RESPONSE | Connection timed out. |
-| ERROR | An operating-system socket error occurred. |
+| `0` | Scan completed and at least one open port was found. |
+| `1` | Scan completed but no open ports were found. |
+| `2` | Invalid input or command-line arguments. |
+| `130` | Scan interrupted by the user using Ctrl+C. |
 
-## Concurrent Scanning
+## Project Structure
 
-The scanner uses Python's `ThreadPoolExecutor` to execute multiple port-checking tasks concurrently.
-
-Instead of creating one thread for every port, a fixed number of worker threads are created and reused.
-
-### Important Components
-
-**ThreadPoolExecutor**
-
-Manages a pool of worker threads.
-
-```python
-with ThreadPoolExecutor(max_workers=max_workers) as pool:
+```text
+BannerGrbaber-PortScanner/
+│
+├── main.py
+├── scanner.py
+├── banner.py
+├── utils.py
+├── logger.py
+├── report.py
+├── reports/
+├── README.md
+├── .gitignore
+└── requirements.txt
 ```
 
-**submit()**
+### Module Responsibilities
 
-Submits port-checking tasks to the executor.
+| Module | Responsibility |
+|---|---|
+| `main.py` | Command-line interface, argument handling, progress display, and report generation. |
+| `scanner.py` | TCP port scanning, thread pool management, and progress callbacks. |
+| `banner.py` | Service banner grabbing and semaphore-based concurrency control. |
+| `utils.py` | Helper functions, validation, and service identification. |
+| `logger.py` | Application logging configuration. |
+| `report.py` | JSON and CSV report generation. |
 
-```python
-pool.submit(check_port, host, port, timeout)
-```
+## Scanning Policy and Ethics
 
-**Future**
+This tool performs active network scanning and must only be used for authorized security testing and educational purposes.
 
-Represents the result of an asynchronous task.
-
-```python
-future.result()
-```
-
-**as_completed()**
-
-Retrieves tasks in the order they finish.
-
-```python
-for future in as_completed(futures):
-    status = future.result()
-```
-
-**Progress Callback**
-
-Reports completed tasks and total tasks:
-
-```python
-progress(done, total)
-```
-
-### Benefits of Thread Pooling
-
-- Reduces unnecessary thread creation.
-- Improves performance for I/O-bound network scanning.
-- Controls the number of concurrent workers.
-- Automatically manages worker cleanup.
-- Supports progress reporting.
-
-## Logging
-
-The project uses a shared logger:
-
-```python
-log = logging.getLogger("portscanner")
-```
-
-Debug messages are generated using:
-
-```python
-log.debug()
-```
-
-Logging helps identify what happens during port scanning and banner grabbing, making debugging easier.
-
-## Safety and Responsible Use
-
-This tool is intended for educational purposes and authorized network testing.
-
-- Only scan systems you own or have permission to test.
-- Respect network policies and access restrictions.
-- Avoid excessive scanning of external systems.
-- Use reasonable worker limits to reduce unnecessary network traffic.
-
-## Future Improvements
-
-Potential enhancements include:
-
-- Improved scan progress display.
-- Service and version detection.
-- Export scan results to CSV or JSON.
-- Additional scanning protocols.
-- Configurable connection timeouts.
-- More efficient task submission for very large port ranges.
-
-## Author
-
-Developed as a Python networking and concurrent programming project.
-
-## License
-
-For educational and authorized testing purposes.
-
-## Scanning policy and ethics
-
-This tool performs active network scanning. It is designed for educational purposes and authorized network testing.
-
-This tool may ONLY be used against:
+Permitted scanning targets:
 
 - Your own machine (`127.0.0.1`).
-- Systems in your own lab that you own or are explicitly authorized to test.
-- `scanme.nmap.org`, Nmap's public practice host, subject to its published usage rules.
+- Systems in your own lab that you own.
+- `scanme.nmap.org`, Nmap's public practice host, within its published usage guidelines.
 
-### Authorization requirements
+Never scan systems without explicit permission from their owners.
 
-- Never scan systems without permission from their owner.
-- Obtain written authorization BEFORE starting a scan against another organization's systems.
-- Follow the scope and restrictions specified in the authorization.
-- An open port is not an invitation to access a system.
+Obtain written authorization before conducting any security testing.
 
-### Responsible scanning practices
+Keep worker counts reasonable, avoid excessive connection attempts, and respect the availability of shared systems.
 
-- Keep worker counts low, especially when testing shared systems.
-- Avoid excessive connection attempts and unnecessarily large scans.
-- Use reasonable connection timeouts.
-- Respect network policies and service availability.
-- Stop scanning if the activity causes unexpected disruption.
-- Never use this tool to disrupt, damage, or gain unauthorized access to systems.
+An open port is not permission to access a system. Authorization must always come first.
 
-### Our commitment
+## Disclaimer
 
-This project prioritizes responsible security testing, transparency, and respect for network owners.
-
-**Authorization comes first. Performance comes second.**
+This project is intended for educational purposes and authorized security testing only. The developer is not responsible for unauthorized use or misuse of this tool.
