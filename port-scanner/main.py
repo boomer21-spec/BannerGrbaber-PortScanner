@@ -6,6 +6,7 @@ import threading
 import scanner
 import utils
 import logger as logger_setup
+import report
 
 
 def show_progress(done, total):
@@ -22,14 +23,16 @@ def main():
     parser.add_argument("--timeout",type = float, default = utils.DEFAULT_TIMEOUT,help = "seconds to wait per port")
     parser.add_argument("--verbose", action="store_true", help="show every check on the console")
     parser.add_argument("--max-workers",type = int,default=50,help = "parallel connections(1-200)")
+    parser.add_argument("--json",action="store_true",help="save a JSON report in reports/")
+    parser.add_argument("--csv",action="store_true",help="save a CSV report in reports/")
+    
     
     args = parser.parse_args()
     logger_setup.setup_logging(verbose=args.verbose)
     
     if not 1 <=args.max_workers <=200:
         print("--max-workers must be between 1 and 200")
-        sys.exit(2)
-
+        sys.exit(2) 
     try:
         ports = utils.parse_ports(args.ports)
     except ValueError as exc:
@@ -63,6 +66,11 @@ def main():
         stop_event.set()
         #results = []
 
+    if args.json:
+        print(f"JSON report: {report.save_json(results,args.host)}")
+    if args.csv:
+        print(f"CSV report: {report.save_csv(results,args.host)}")   
+ 
     if stop_event.is_set():
         print("\nScan interrupted by Ctrl+C.")
         sys.exit(130)
