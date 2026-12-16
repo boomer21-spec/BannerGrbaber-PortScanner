@@ -7,7 +7,7 @@ import scanner
 import utils
 import logger as logger_setup
 import report
-
+import banner as banner_module
 
 def show_progress(done, total):
            if done % 25 == 0 or done == total:
@@ -25,10 +25,11 @@ def main():
     parser.add_argument("--max-workers",type = int,default=50,help = "parallel connections(1-200)")
     parser.add_argument("--json",action="store_true",help="save a JSON report in reports/")
     parser.add_argument("--csv",action="store_true",help="save a CSV report in reports/")
-    
+    parser.add_argument("--banners",action="store_true",help="grab and parse banners from open ports after the scan")
+        
     
     args = parser.parse_args()
-    logger_setup.setup_logging(verbose=args.verbose)
+    log = logger_setup.setup_logging(verbose=args.verbose)
     
     if not 1 <=args.max_workers <=200:
         print("--max-workers must be between 1 and 200")
@@ -74,6 +75,19 @@ def main():
     if stop_event.is_set():
         print("\nScan interrupted by Ctrl+C.")
         sys.exit(130)
+        
+    if args.banners:
+        print("Fingerprints:")
+        for port,status in results:
+            if status != utils.OPEN:
+                continue
+            text = banner_module.polite_grab_banner(args.host,port) 
+            if text is None and port in (80,8080,8000):
+                text = banner_module.http_banner(args.host,port)
+            product = banner_module.parse_service(text)
+            service = utils.service_name(port)  
+            print(f" {service}: {product or 'unknown product'}")  
+            log.debug("fingerprint %s:%s -> %r", args.host,port,text)   
 
     watch.stop()
 
