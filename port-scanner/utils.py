@@ -1,7 +1,7 @@
 """Shared data and helpers for the port scanner."""
 
 import time
-
+import ipaddress
 
 DEFAULT_TIMEOUT = 1.0
 
@@ -85,4 +85,35 @@ def parse_ports(text):
         raise ValueError("No ports given")
     return sorted(set(ports))
 
+def expand_targets(text):
+    """Expand a comma list of IPs,CIDR nets,dash ranges and hostnames."""
+    targets = []
+    for chunk in text.split(","):
+        chunk = chunk.strip()
+        if chunk:
+            targets.extend(_expand_one(chunk))
+    if not targets:
+        raise ValueError("no targets given")
+    return targets
 
+def _expand_one(chunk):
+    """Expand one token into a list of target addresses."""
+    try:
+        net = ipaddress.ip_network(chunk,strict=False)
+    except ValueError:
+        net = None
+    if net is not None:
+        if net.num_addresses == 1:
+            return [str(net.network_address)]
+        return [str(host) for host in net.hosts()]
+    
+    if "-" in chunk: 
+        start_text, end_text = chunk.split("-",1)
+        start = ipaddress.ip_address(start_text.strip())
+        end = ipaddress.ip_address(end_text.strip())
+        if int(start) > int(end):
+            raise ValueError(f"range {chunk} goes backwards")
+        return [str(ipaddress.ip_address(ip)) for ip in range(int(start), int(end)+1)]
+    return [chunk]  #not an IP form pass through as a hostname
+    
+        

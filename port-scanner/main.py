@@ -26,6 +26,7 @@ def main():
     parser.add_argument("--json",action="store_true",help="save a JSON report in reports/")
     parser.add_argument("--csv",action="store_true",help="save a CSV report in reports/")
     parser.add_argument("--banners",action="store_true",help="grab and parse banners from open ports after the scan")
+    parser.add_argument("--targets",default="None",help=" comma list: IPs,CIDR nets,dash ranges,hostnames ")
         
     
     args = parser.parse_args()
@@ -42,11 +43,23 @@ def main():
         
     total_checks = len(ports)
     
+    hosts = utils.expand_targets(args.targets) if args.targets else [args.host]
+    total_checks = len(hosts) * len(ports)
     if total_checks > 1000:
         print(
             f"WARNING: this scan will attempt {total_checks} connections."
             "Large scan need authorization AND patience."
         )    
+    all_results = {}
+    for index, host in enumerate(hosts, start =1):
+        print(f"[{index/len(hosts)}] {host}")
+        results = scanner.scan_ports(host,ports,args.timeout,max_workers=args.max_workers,progress=show_progress)
+        all_results[host] = results
+        if args.json:
+            print(f"JSON report: {report.save_json(results,args.host)}")
+        if args.csv:
+            print(f"CSV report: {report.save_csv(results,args.host)}")  
+
 
     print(f"Scanning {args.host} on {len(ports)} ports...")    
     watch = utils.Stopwatch()
@@ -66,11 +79,7 @@ def main():
     except KeyboardInterrupt:
         stop_event.set()
         #results = []
-
-    if args.json:
-        print(f"JSON report: {report.save_json(results,args.host)}")
-    if args.csv:
-        print(f"CSV report: {report.save_csv(results,args.host)}")   
+ 
  
     if stop_event.is_set():
         print("\nScan interrupted by Ctrl+C.")
