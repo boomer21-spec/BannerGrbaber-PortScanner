@@ -5,7 +5,7 @@ class ParseServiceTests(unittest.TestCase):
     def test_ssh_banner(self):
         text = "SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13.4"
         self.assertEqual(banner.parse_service(text), "OpenSSH 9.6")
-    def test_nginx_server_handler(self):
+    def test_nginx_server_header(self):
         self.assertEqual(
             banner.parse_service("Server: nginx/1.24.0"),
             "nginx 1.24.0",

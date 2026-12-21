@@ -11,6 +11,7 @@ class CheckPortsTests(unittest.TestCase):
             client = factory.return_value.__enter__.return_value
             client.connect_ex.return_value = 0
             self.assertEqual(scanner.check_port("127.0.0.1",22), utils.OPEN)
+            
     def test_refused_maps_to_closed(self):
         with patch("scanner.socket.socket",MagicMock()) as factory:
             client = factory.return_value.__enter__.return_value

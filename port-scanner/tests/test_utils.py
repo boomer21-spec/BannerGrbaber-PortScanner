@@ -25,7 +25,7 @@ class ExpandTargetsTests(unittest.TestCase):
             ["10.0.0.5","10.0.0.6","10.0.0.7"],
         ) 
                    
-    def test_cidr_Skips_network_and_broadcast(self):
+    def test_cidr_skips_network_and_broadcast(self):
         self.assertEqual(
             utils.expand_targets("192.168.1.0/30"),
             ["192.168.1.1","192.168.1.2"],

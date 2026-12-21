@@ -79,7 +79,7 @@ def http_banner(host, port=80, timeout=utils.DEFAULT_TIMEOUT):
 
 SERVICE_PATTERNS = [
     (re.compile(r"OpenSSH[_ ]([\d.]+)"),"OpenSSH"),
-    (re.compile(r"nginx([\d.]+)"),"nginx"),
+    (re.compile(r"nginx/([\d.]+)"),"nginx"),
     (re.compile(r"Apache[/ ]([\d.]+)"),"Apache"),
     (re.compile(r"vsftpd[ /]([\d.]+)"),"vsftpd"),
     (re.compile(r"SSH-2\.0-(\S+)"),"SSH"),    

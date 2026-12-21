@@ -17,20 +17,51 @@ def show_progress(done, total):
 
 def main():
     """Parse command line arguments and run the scan."""
-    parser = argparse.ArgumentParser(description = "scan TCP ports on host")  
-    parser.add_argument("--host",required = True,help = "host to scan,for example 127.0.0.1")  
-    parser.add_argument("--ports",default = "21,22,25,53,80,110,143,443,445,3306,3389",help = "Comma separated port list")
-    parser.add_argument("--timeout",type = float, default = utils.DEFAULT_TIMEOUT,help = "seconds to wait per port")
-    parser.add_argument("--verbose", action="store_true", help="show every check on the console")
-    parser.add_argument("--max-workers",type = int,default=50,help = "parallel connections(1-200)")
-    parser.add_argument("--json",action="store_true",help="save a JSON report in reports/")
-    parser.add_argument("--csv",action="store_true",help="save a CSV report in reports/")
-    parser.add_argument("--banners",action="store_true",help="grab and parse banners from open ports after the scan")
-    parser.add_argument("--targets",default="None",help=" comma list: IPs,CIDR nets,dash ranges,hostnames ")
+    parser = argparse.ArgumentParser(
+           description="Multi-threaded TCP port scanner and banner grabber.")
+    sub = parser.add_subparsers(dest="command", required=True)
+    scan_cmd = sub.add_parser("scan", help="scan ports on one or more targets")
+    scan_cmd.add_argument("--host", default="127.0.0.1",
+                             help="single host to scan (default: 127.0.0.1)")
+    scan_cmd.add_argument("--targets", default=None,
+                             help="comma list: IPs, CIDR nets, dash ranges, hostnames")
+    scan_cmd.add_argument("--ports", default="21,22,23,25,53,80,110,143,443,445,3306,3389",
+                             help="comma separated port list")
+    scan_cmd.add_argument("--timeout", type=float, default=1.0,
+                             help="seconds to wait per port")
+    scan_cmd.add_argument("--max-workers", type=int, default=50,
+                             help="parallel connections (1-200)")
+    scan_cmd.add_argument("--json", action="store_true", help="save a JSON report")
+    scan_cmd.add_argument("--csv", action="store_true", help="save a CSV report")
+    scan_cmd.add_argument("--banners", action="store_true",
+                             help="fingerprint open ports after the scan")
+    scan_cmd.add_argument("--verbose", action="store_true",
+                             help="show every check on the console")
+    banner_cmd = sub.add_parser("banner", help="grab one service banner")
+    banner_cmd.add_argument("--host", required=True)
+    banner_cmd.add_argument("--port", type=int, default=22)
+    banner_cmd.add_argument("--http", action="store_true",
+                               help="send a GET first (for web ports)")
+   
         
     
     args = parser.parse_args()
-    log = logger_setup.setup_logging(verbose=args.verbose)
+    log = logger_setup.setup_logging(verbose=getattr(args, "verbose", False))
+    
+    if args.command == "banner":
+        text = (banner_module.http_banner(args.host, args.port)
+                if args.http
+                else banner_module.polite_grab_banner(args.host, args.port))
+        if text:
+            print(f"Banner from {args.host}:{args.port}:")
+            for line in text.splitlines():
+                print("  " + line)
+            product = banner_module.parse_service(text)
+            if product:
+                print(f"  -> {product}")
+        else:
+            print(f"No banner from {args.host}:{args.port}.")
+        sys.exit(0 if text else 1)
     
     if not 1 <=args.max_workers <=200:
         print("--max-workers must be between 1 and 200")
