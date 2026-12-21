@@ -50,16 +50,6 @@ def main():
             f"WARNING: this scan will attempt {total_checks} connections."
             "Large scan need authorization AND patience."
         )    
-    all_results = {}
-    for index, host in enumerate(hosts, start =1):
-        print(f"[{index/len(hosts)}] {host}")
-        results = scanner.scan_ports(host,ports,args.timeout,max_workers=args.max_workers,progress=show_progress)
-        all_results[host] = results
-        if args.json:
-            print(f"JSON report: {report.save_json(results,args.host)}")
-        if args.csv:
-            print(f"CSV report: {report.save_csv(results,args.host)}")  
-
 
     print(f"Scanning {args.host} on {len(ports)} ports...")    
     watch = utils.Stopwatch()
@@ -68,14 +58,25 @@ def main():
     stop_event = threading.Event()
     
     try:
-        results = scanner.scan_ports(
-        args.host,
-        ports,
-        args.timeout,
-        max_workers=args.max_workers,
-        progress=show_progress,
-        stop_event=stop_event,
-    )
+        all_results = {}
+        for index, host in enumerate(hosts, start =1):
+            print(f"[{index/len(hosts)}] {host}")
+            results = scanner.scan_ports(host,ports,args.timeout,max_workers=args.max_workers,progress=show_progress)
+            all_results[host] = results
+            if args.json:
+                print(f"JSON report: {report.save_json(results,args.host)}")
+            if args.csv:
+                print(f"CSV report: {report.save_csv(results,args.host)}")  
+
+    #     results = scanner.scan_ports(
+    #     args.host,
+    #     ports,
+    #     args.timeout,
+    #     max_workers=args.max_workers,
+    #     progress=show_progress,
+    #     stop_event=stop_event,
+    # )
+    
     except KeyboardInterrupt:
         stop_event.set()
         #results = []
